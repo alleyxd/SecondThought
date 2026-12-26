@@ -1,4 +1,4 @@
-from toolcall.bfcl import check_call, convert_schema, safe_name, score, validate
+from toolcall.bfcl import check_call, convert_schema, resume_rows, safe_name, score, validate
 
 TRUTH = {"get_weather": {"city": ["Calgary", "calgary, ab"], "unit": ["celsius", ""]}}
 
@@ -43,3 +43,11 @@ def test_validate():
     assert validate({"n": 3, "mode": "a"}, schema) == []
     assert len(validate({"n": True, "mode": "c", "x": 1}, schema)) == 3
     assert validate({}, schema) == ["missing required argument 'n'"]
+
+
+def test_resume_rows_drops_a_partial_last_line(tmp_path):
+    out = tmp_path / "run.jsonl"
+    assert resume_rows(out) == []
+    out.write_bytes(b'{"id": "a"}\n{"id": "b"}\n{"id": "c", "sco')
+    assert [r["id"] for r in resume_rows(out)] == ["a", "b"]
+    assert out.read_bytes() == b'{"id": "a"}\n{"id": "b"}\n'

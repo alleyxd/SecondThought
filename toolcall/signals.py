@@ -9,7 +9,7 @@ from pathlib import Path
 
 from openai import AsyncOpenAI
 
-from .bfcl import CATEGORIES, load, safe_name, score, to_tool
+from .bfcl import CATEGORIES, load, resume_rows, safe_name, score, to_tool
 
 PROBE = ("\n\nBefore answering: can this request be fulfilled by calling one of the available tools? "
          "Answer with a single letter, A for yes or B for no.")
@@ -61,7 +61,7 @@ async def main():
         n = 300 if cat == "live_multiple" else None
         items += [it for it in load(cat, n) if cat == "irrelevance" or it["ground_truth"]]
     out = Path("results") / f"signals-{args.label}.jsonl"
-    done = {json.loads(x)["id"] for x in out.read_text(encoding="utf-8").splitlines()} if out.exists() else set()
+    done = {r["id"] for r in resume_rows(out)}
     todo = [it for it in items if it["id"] not in done]
     client = AsyncOpenAI(base_url="http://localhost:8000/v1", api_key="local", timeout=600)
     print(f"{args.label}: {len(done)} done, {len(todo)} to go", flush=True)
