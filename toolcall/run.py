@@ -28,7 +28,7 @@ from pathlib import Path
 
 from openai import AsyncOpenAI
 
-from .bfcl import CATEGORIES, load, safe_name, score, to_tool, validate
+from .bfcl import CATEGORIES, load, resume_rows, safe_name, score, to_tool, validate
 
 CONDITIONS = ["base", "think", "no_desc", "no_desc_all", "opaque_names", "distract8", "distract32", "retrieve5",
               "required", "repair", "retrieve10", "dense5"]
@@ -183,9 +183,7 @@ async def main():
 
     out = Path("results") / f"{args.label}.jsonl"
     out.parent.mkdir(exist_ok=True)
-    done = set()
-    if out.exists():
-        done = {(r["id"], r["cond"]) for r in map(json.loads, out.read_text(encoding="utf-8").splitlines()) if r}
+    done = {(r["id"], r["cond"]) for r in resume_rows(out) if r}
     jobs = [(it, c) for c in args.conds.split(",") for it in items if (it["id"], c) not in done]
     total = len(jobs) + len(done)
     print(f"{args.label}: {len(done)} done, {len(jobs)} to go", flush=True)

@@ -10,6 +10,18 @@ import random
 import re
 from pathlib import Path
 
+
+def resume_rows(path: Path) -> list[dict]:
+    """Rows already in a results file. A run killed mid-write leaves a partial last line: it is cut off, so that
+    item runs again and the next row starts on a fresh line instead of being glued onto it."""
+    if not path.exists():
+        return []
+    data = path.read_bytes()
+    if not data.endswith(b"\n"):
+        data = data[: data.rfind(b"\n") + 1]
+        path.write_bytes(data)
+    return [json.loads(line) for line in data.decode("utf-8").splitlines() if line.strip()]
+
 DATA = Path(__file__).resolve().parent.parent / "data"
 CATEGORIES = {
     "simple": "BFCL_v3_simple",
